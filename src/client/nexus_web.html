@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#18202f">
+<title>NEXUS CHAT</title>
+<style>
+:root{--bg:#18202f;--side:#212b3d;--chat:#1c2536;--sel:#2d3a50;--recv:#344966;--line:#2a364c;
+--txt:#f0f3f6;--mut:#8c9baf;--cyan:#00c8ff;--vio:#7c4dff;--mag:#ff40a0;--ok:#2ecc71;--bad:#ff5252}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:15px "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+input{font:inherit;color:var(--txt)}
+.grad{background:linear-gradient(90deg,var(--cyan),var(--vio));color:#fff}
+.btn{padding:11px 20px;border-radius:12px;font-weight:700;background:linear-gradient(90deg,var(--cyan),var(--vio));color:#fff}
+.btn.sm{padding:7px 13px;font-size:13px}
+.btn.green{background:linear-gradient(90deg,var(--ok),#0a9f6a)}
+.btn.red{background:var(--bad)}
+.btn.grey{background:#46566f}
+.btn.mag{background:linear-gradient(90deg,var(--mag),#ff8228)}
+.btn:disabled{opacity:.4}
+.field{width:100%;padding:12px 14px;border-radius:12px;background:var(--bg);border:1px solid var(--line);outline:none}
+.field:focus{border-color:var(--cyan)}
+[hidden]{display:none!important}
+
+#login{min-height:100%;display:flex;align-items:center;justify-content:center;padding:24px}
+#login .card{width:100%;max-width:380px;display:flex;flex-direction:column;gap:14px}
+#login h1{margin:0;font-size:30px;letter-spacing:.5px;background:linear-gradient(90deg,var(--cyan),var(--mag));-webkit-background-clip:text;background-clip:text;color:transparent}
+#login p{margin:0;color:var(--mut)}
+#lerr{color:var(--bad);font-weight:600;min-height:20px;font-size:13px}
+
+#app{display:flex;height:100dvh}
+#side{width:330px;flex:none;background:var(--side);display:flex;flex-direction:column;border-right:1px solid var(--bg)}
+#side .top{padding:calc(14px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:10px}
+#side .top b{font-size:13px;display:block}
+#side .top small{color:var(--ok);font-size:12px}
+#list{flex:1;overflow:auto}
+.row{display:flex;gap:12px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--bg);cursor:pointer}
+.row.sel{background:var(--sel);box-shadow:inset 3px 0 var(--cyan)}
+.av{width:42px;height:42px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:700;color:#fff;position:relative}
+.av i{position:absolute;right:-1px;bottom:-1px;width:12px;height:12px;border-radius:50%;border:2px solid var(--side);background:#6e7a8c}
+.av i.on{background:var(--ok)}
+.row .m{flex:1;min-width:0}
+.row .m b{display:block;font-size:14px}
+.row .m span{display:block;color:var(--mut);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.badge{background:linear-gradient(90deg,var(--mag),#ff8228);border-radius:10px;min-width:20px;padding:2px 6px;font-size:11px;font-weight:700;text-align:center}
+.empty{color:var(--mut);text-align:center;padding:40px 20px;font-size:13px}
+
+#chat{flex:1;display:flex;flex-direction:column;background:var(--chat);min-width:0}
+#chead{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;border-bottom:1px solid var(--side);min-height:64px}
+#chead .t{flex:1;min-width:0}
+#chead .t b{display:block}
+#chead .t small{color:var(--mut);font-size:12px}
+#back{display:none;background:none;font-size:22px;padding:4px 8px}
+#msgs{flex:1;overflow:auto;padding:14px 14px;display:flex;flex-direction:column;gap:8px}
+.ph{margin:auto;text-align:center;color:var(--mut)}
+.ph b{display:block;color:var(--txt);font-size:16px;margin-bottom:4px}
+.b{max-width:78%;padding:8px 12px 5px;border-radius:18px;word-wrap:break-word;overflow-wrap:anywhere}
+.b.me{align-self:flex-end;background:linear-gradient(135deg,#0078ff,#7048f0)}
+.b.th{align-self:flex-start;background:var(--recv)}
+.b .who{font-size:11px;font-weight:700;opacity:.85;margin-bottom:2px}
+.b .tm{font-size:10px;opacity:.75;text-align:right;margin-top:2px}
+.b img,.b video{max-width:100%;max-height:300px;border-radius:10px;display:block}
+.b audio{max-width:100%}
+.b a{color:#fff}
+#comp{display:flex;gap:8px;padding:10px 12px calc(12px + env(safe-area-inset-bottom));align-items:center}
+.ic{width:42px;height:42px;border-radius:50%;background:none;font-size:20px;flex:none}
+.ic:active{background:rgba(255,255,255,.12)}
+
+#ov{position:fixed;inset:0;background:rgba(10,14,22,.96);z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px}
+#ov .big{width:110px;height:110px;font-size:46px}
+#ov h2{margin:0}
+#st{color:var(--mut)}
+#vwrap{position:relative;width:100%;max-width:560px;aspect-ratio:4/3;background:#0c101a;border-radius:16px;overflow:hidden}
+#rv{width:100%;height:100%;object-fit:contain;display:block}
+#lv{position:absolute;right:8px;bottom:8px;width:28%;border:1px solid rgba(255,255,255,.5);border-radius:8px;background:#000}
+#cbtn{display:flex;gap:12px}
+
+#as{position:fixed;right:12px;bottom:12px;width:min(380px,calc(100% - 24px));max-height:70dvh;background:var(--side);border:1px solid var(--line);border-radius:16px;z-index:15;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+#as header{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;font-weight:700}
+#alog{flex:1;overflow:auto;padding:4px 14px;font-size:14px;white-space:pre-wrap;min-height:120px;max-height:40dvh}
+#alog p{margin:0 0 9px}
+#alog .u{color:var(--mut)}
+#as .in{display:flex;gap:6px;padding:10px}
+#toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--side);border:1px solid var(--cyan);padding:10px 16px;border-radius:12px;z-index:30;max-width:90%}
+
+@media(max-width:720px){
+ #side{width:100%}
+ #chat{display:none}
+ #app.showchat #side{display:none}
+ #app.showchat #chat{display:flex}
+ #back{display:block}
+ .b{max-width:88%}
+}
+</style>
+</head>
+<body>
+
+<div id="login">
+ <div class="card">
+  <h1>NEXUS CHAT</h1>
+  <p>Accedi direttamente dal telefono con un nickname. Non serve effettuare prima l'accesso sul computer: il server Nexus deve essere acceso e il telefono deve essere sulla stessa rete Wi-Fi.</p>
+  <input id="nick" class="field" placeholder="Nickname" maxlength="20" autocomplete="off" autocapitalize="off">
+  <div id="lerr"></div>
+  <button id="enter" class="btn">ENTRA</button>
+  <p style="font-size:12px">Server: <span id="srv"></span></p>
+ </div>
+</div>
+
+<div id="app" hidden>
+ <aside id="side">
+  <div class="top">
+   <div class="av grad" id="meav"></div>
+   <div style="flex:1"><b id="mename"></b><small>Online</small></div>
+   <button class="btn sm mag" id="nexusBtn">NEXUS</button>
+  </div>
+  <div id="list"></div>
+ </aside>
+ <section id="chat">
+  <div id="chead">
+   <button id="back" aria-label="Indietro">&#8592;</button>
+   <div class="av" id="hav" hidden></div>
+   <div class="t"><b id="hname">Seleziona un contatto</b><small id="hsub"></small></div>
+   <button class="btn sm green" id="callBtn" hidden>CHIAMA</button>
+   <button class="btn sm" id="vidBtn" hidden>VIDEO</button>
+  </div>
+  <div id="msgs"></div>
+  <div id="comp">
+   <label class="ic" style="display:grid;place-items:center;cursor:pointer" title="Allega">&#128206;
+    <input type="file" id="file" hidden accept="image/*,video/*,audio/*,*/*"></label>
+   <input id="msg" class="field" placeholder="Scrivi un messaggio..." autocomplete="off" disabled>
+   <button class="btn" id="send" disabled>INVIA</button>
+  </div>
+ </section>
+</div>
+
+<div id="ov" hidden>
+ <div id="vwrap" hidden><img id="rv" alt=""><video id="lv" autoplay muted playsinline></video></div>
+ <div class="av big grad" id="oav"></div>
+ <h2 id="oname"></h2>
+ <div id="st"></div>
+ <div id="cbtn"></div>
+</div>
+
+<div id="as" hidden>
+ <header><span>Nexus - Assistente</span><button class="ic" id="aclose" style="width:32px;height:32px;font-size:16px">&#10005;</button></header>
+ <div id="alog"></div>
+ <div class="in">
+  <input id="ain" class="field" placeholder="Chiedi qualcosa a Nexus..." autocomplete="off">
+  <button class="btn sm mag" id="amic">Parla</button>
+ </div>
+</div>
+
+<div id="toast" hidden></div>
+
+<script>
+"use strict";
+const SEP = "\u001f";
+const Q = new URLSearchParams(location.search);
+const T = Q.get("t") || "";
+const SRV = Q.get("s") || "";
+const $ = id => document.getElementById(id);
+const COLORS = ["#00a8e8","#7c4dff","#ff40a0","#ff8c28","#00b894","#e84393","#0984e3","#d63031"];
+
+let sid = null, me = "", es = null, cur = null;
+const users = new Map();   // chiave minuscola -> {nick, ip}
+const chats = new Map();   // chiave minuscola -> {nick, msgs[], unread}
+const incoming = new Map();
+let chain = Promise.resolve(), pending = 0;
+
+$("srv").textContent = SRV || "(non indicato)";
+
+// ---------- utilita' ----------
+const rid = () => Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-6);
+const lc = s => (s || "").toLowerCase();
+const colorOf = n => { let h = 0; for (const c of lc(n)) h = (h * 31 + c.charCodeAt(0)) | 0; return COLORS[(h & 0x7fffffff) % COLORS.length]; };
+const hhmm = t => new Date(t).toLocaleTimeString("it-IT", {hour: "2-digit", minute: "2-digit"});
+function toast(t) { const e = $("toast"); e.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => e.hidden = true, 3500); }
+function avatar(el, nick) { el.textContent = (nick || "?")[0].toUpperCase(); el.style.background = "linear-gradient(135deg," + colorOf(nick) + ",#0006)"; }
+function conv(nick) { const k = lc(nick); if (!chats.has(k)) chats.set(k, {nick, msgs: [], unread: 0}); return chats.get(k); }
+
+function api(path, params, body) {
+  const qs = new URLSearchParams(Object.assign({t: T}, params));
+  return fetch(path + "?" + qs, {method: "POST", body: body === undefined ? "" : body}).then(r => r.json());
+}
+/** Invio in ordine. 'droppable' = si puo' scartare se la rete e' in ritardo (video). */
+function send(to, payload, droppable) {
+  if (droppable && pending > 3) return;
+  pending++;
+  chain = chain.then(() => api("/api/send", {sid, to}, payload)).catch(() => {}).then(() => { pending--; });
+}
+
+// ---------- login ----------
+async function enter() {
+  const nick = $("nick").value.trim();
+  $("lerr").textContent = "";
+  $("enter").disabled = true;
+  try {
+    const r = await api("/api/connect", {nick, s: SRV});
+    if (r.error) { $("lerr").textContent = r.error; return; }
+    sid = r.sid; me = nick;
+    $("login").hidden = true; $("app").hidden = false;
+    $("mename").textContent = me; avatar($("meav"), me);
+    es = new EventSource("/api/events?" + new URLSearchParams({t: T, sid}));
+    es.onmessage = e => onLine(e.data);
+    es.onerror = () => { if (es.readyState === 2) lost("Connessione persa"); };
+  } catch (e) {
+    $("lerr").textContent = "Impossibile raggiungere il PC.";
+  } finally { $("enter").disabled = false; }
+}
+function lost(msg) { if (es) es.close(); alert(msg); location.reload(); }
+$("enter").onclick = enter;
+$("nick").onkeydown = e => { if (e.key === "Enter") enter(); };
+window.addEventListener("pagehide", () => { if (sid) navigator.sendBeacon("/api/quit?" + new URLSearchParams({t: T, sid})); });
+
+// ---------- righe dal server ----------
+function onLine(line) {
+  if (line.startsWith("LIST|")) setUsers(line.slice(5));
+  else if (line.startsWith("FROM|")) { const i = line.indexOf("|", 5); if (i > 0) onFrom(line.slice(5, i), line.slice(i + 1)); }
+  else if (line.startsWith("ERROR|")) { const m = line.slice(6); if (/persa/.test(m)) lost(m); else toast(m); }
+}
+function setUsers(raw) {
+  users.clear();
+  raw.split(";").forEach(e => {
+    const [n, ip] = e.trim().split(",");
+    if (n && lc(n) !== lc(me)) users.set(lc(n), {nick: n.trim(), ip: ip || ""});
+  });
+  if (call && !users.has(lc(call.peer))) endCall(call.peer + " si e' disconnesso", false);
+  renderList(); renderHead();
+}
+function onFrom(sender, payload) {
+  const p = payload.split(SEP), t = p[0];
+  if (t === "A" && p.length >= 3) return callAudio(sender, p);
+  if (t === "V" && p.length >= 3) return callVideo(sender, p);
+  if (t === "K" && p.length >= 3) return callSignal(sender, p);
+  if (t === "M" && p.length >= 8) addMsg(sender, {id: p[1], text: p[7], time: +p[2] || Date.now()});
+  else if (t === "M" && p.length === 3) addMsg(sender, {id: p[1], text: p[2]});
+  else if (t === "C" && p.length >= 12) chunk(sender, p);
+  else if (t === "E" && p.length >= 3) { const m = conv(sender).msgs.find(x => x.id === p[1]); if (m && !m.media) { m.text = p[2]; m.edited = true; renderMsgs(); } }
+  else if (t === "D" && p.length >= 2) { const m = conv(sender).msgs.find(x => x.id === p[1]); if (m) { m.deleted = true; m.media = null; renderMsgs(); } }
+  else if (t === "R" || t === "P" || t === "E" || t === "D") { /* conferme e foto profilo: ignorate */ }
+  else addMsg(sender, {id: rid(), text: payload});
+}
+
+// ---------- messaggi ----------
+function addMsg(sender, m) {
+  const c = conv(sender);
+  if (c.msgs.some(x => x.id === m.id)) return;
+  m.mine = false; m.time = m.time || Date.now();
+  c.msgs.push(m);
+  if (cur !== lc(sender) || document.hidden) { c.unread++; if (navigator.vibrate) navigator.vibrate(60); }
+  else sendReceipt(c);
+  renderList(); if (cur === lc(sender)) renderMsgs();
+}
+function sendReceipt(c) {
+  const ids = c.msgs.filter(m => !m.mine && !m.receipt).map(m => { m.receipt = true; return m.id; });
+  if (ids.length) send(c.nick, "R" + SEP + ids.join(","));
+}
+function sendText() {
+  const txt = $("msg").value.replace(/[\r\n\u001f]+/g, " ").trim().slice(0, 2000);
+  if (!txt || !cur) return;
+  const u = users.get(cur);
+  if (!u) return toast("Il contatto e' offline");
+  $("msg").value = "";
+  const m = {id: rid(), mine: true, text: txt, time: Date.now()};
+  conv(u.nick).msgs.push(m);
+  send(u.nick, ["M", m.id, m.time, "", "", "", "0", txt].join(SEP));
+  renderMsgs(); renderList();
+}
+$("send").onclick = sendText;
+$("msg").onkeydown = e => { if (e.key === "Enter") sendText(); };
+
+const MIME = {png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", bmp: "image/bmp", webp: "image/webp",
+  mp4: "video/mp4", mov: "video/quicktime", webm: "video/webm", m4v: "video/mp4", wav: "audio/wav", mp3: "audio/mpeg", ogg: "audio/ogg", m4a: "audio/mp4"};
+function mediaKind(name) { const e = lc(name.split(".").pop()); const m = MIME[e] || ""; return m.startsWith("image") ? "img" : m.startsWith("video") ? "vid" : m.startsWith("audio") ? "aud" : "file"; }
+
+$("file").onchange = e => {
+  const f = e.target.files[0]; e.target.value = "";
+  if (!f || !cur) return;
+  const u = users.get(cur);
+  if (!u) return toast("Il contatto e' offline");
+  if (f.size > 8 * 1024 * 1024) return toast("File troppo grande (max 8 MB)");
+  const name = f.name.replace(/[^\w.\-]+/g, "_").slice(-80) || "file";
+  const rd = new FileReader();
+  rd.onload = () => {
+    const b64 = rd.result.split(",")[1] || "";
+    const id = rid(), time = Date.now(), N = 30000, total = Math.max(1, Math.ceil(b64.length / N));
+    for (let i = 0; i < total; i++)
+      send(u.nick, ["C", id, time, "FILE", name, "", "", "", "0", i, total, b64.slice(i * N, (i + 1) * N)].join(SEP));
+    conv(u.nick).msgs.push({id, mine: true, time, media: {url: URL.createObjectURL(f), name, kind: mediaKind(name)}});
+    renderMsgs(); renderList();
+  };
+  rd.readAsDataURL(f);
+};
+function chunk(sender, p) {
+  const id = p[1], idx = +p[9], total = +p[10];
+  if (!(total >= 1 && total <= 600 && idx >= 0 && idx < total)) return;
+  const k = lc(sender) + "|" + id;
+  let im = incoming.get(k);
+  if (!im || idx === 0) { if (idx !== 0) return; im = {parts: new Array(total), got: 0, total}; incoming.set(k, im); }
+  if (!im.parts[idx]) im.got++;
+  im.parts[idx] = p[11];
+  if (im.got < im.total) return;
+  incoming.delete(k);
+  const name = (p[4] || "file").replace(/[^\w.\-]+/g, "_");
+  try {
+    const bin = atob(im.parts.join("")), arr = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    const blob = new Blob([arr], {type: MIME[lc(name.split(".").pop())] || "application/octet-stream"});
+    addMsg(sender, {id, time: +p[2] || Date.now(), media: {url: URL.createObjectURL(blob), name, kind: mediaKind(name)}});
+  } catch (e) { /* base64 non valido */ }
+}
+
+// ---------- disegno ----------
+function renderList() {
+  const el = $("list"); el.innerHTML = "";
+  const keys = new Set([...users.keys(), ...[...chats.entries()].filter(([, c]) => c.msgs.length).map(([k]) => k)]);
+  if (!keys.size) { el.innerHTML = '<div class="empty">Nessun contatto online al momento.</div>'; return; }
+  [...keys].sort((a, b) => ((chats.get(b) || {msgs: []}).msgs.slice(-1)[0] || {time: 0}).time - ((chats.get(a) || {msgs: []}).msgs.slice(-1)[0] || {time: 0}) || (users.has(b) - users.has(a)))
+    .forEach(k => {
+      const u = users.get(k), c = chats.get(k), nick = u ? u.nick : c.nick;
+      const last = c && c.msgs.slice(-1)[0];
+      const r = document.createElement("div"); r.className = "row" + (k === cur ? " sel" : "");
+      r.innerHTML = '<div class="av"><i class="' + (u ? "on" : "") + '"></i></div><div class="m"><b></b><span></span></div>';
+      const av = r.querySelector(".av");
+      av.insertBefore(document.createTextNode(nick[0].toUpperCase()), av.firstChild); av.style.background = "linear-gradient(135deg," + colorOf(nick) + ",#0006)";
+      r.querySelector("b").textContent = nick;
+      r.querySelector("span").textContent = last ? (last.mine ? "Tu: " : "") + (last.deleted ? "Messaggio eliminato" : last.media ? "[" + last.media.name + "]" : last.text) : (u ? "Online" : "");
+      if (c && c.unread) { const b = document.createElement("span"); b.className = "badge"; b.textContent = c.unread; r.appendChild(b); }
+      r.onclick = () => openChat(k);
+      el.appendChild(r);
+    });
+}
+function openChat(k) {
+  cur = k; const c = conv(users.has(k) ? users.get(k).nick : (chats.get(k) || {nick: k}).nick);
+  c.unread = 0; sendReceipt(c);
+  $("app").classList.add("showchat");
+  renderList(); renderHead(); renderMsgs();
+  if (users.has(k)) $("msg").focus();
+}
+function renderHead() {
+  const u = cur && users.get(cur), c = cur && chats.get(cur);
+  const nick = u ? u.nick : c ? c.nick : null;
+  $("hav").hidden = !nick; $("callBtn").hidden = $("vidBtn").hidden = !u;
+  $("hname").textContent = nick || "Seleziona un contatto";
+  $("hsub").textContent = nick ? (u ? "Online" : "Offline") : "";
+  $("hsub").style.color = u ? "var(--ok)" : "var(--mut)";
+  if (nick) avatar($("hav"), nick);
+  $("msg").disabled = $("send").disabled = !u;
+  $("msg").placeholder = !nick ? "Seleziona un contatto" : u ? "Scrivi un messaggio per " + nick + "..." : nick + " e' offline";
+}
+function renderMsgs() {
+  const el = $("msgs"); el.innerHTML = "";
+  const c = cur && chats.get(cur);
+  if (!cur) { el.innerHTML = '<div class="ph"><b>NEXUS CHAT</b>Seleziona un contatto per iniziare</div>'; return; }
+  if (!c || !c.msgs.length) { el.innerHTML = '<div class="ph">Nessun messaggio. Scrivi qualcosa!</div>'; return; }
+  c.msgs.forEach(m => {
+    const b = document.createElement("div"); b.className = "b " + (m.mine ? "me" : "th");
+    if (!m.mine) { const w = document.createElement("div"); w.className = "who"; w.style.color = colorOf(c.nick); w.textContent = c.nick; b.appendChild(w); }
+    if (m.deleted) { const i = document.createElement("i"); i.textContent = "Messaggio eliminato"; i.style.opacity = .7; b.appendChild(i); }
+    else if (m.media) {
+      const md = m.media; let n;
+      if (md.kind === "img") { n = document.createElement("img"); n.src = md.url; n.onclick = () => window.open(md.url); }
+      else if (md.kind === "vid") { n = document.createElement("video"); n.src = md.url; n.controls = true; n.playsInline = true; }
+      else if (md.kind === "aud") { n = document.createElement("audio"); n.src = md.url; n.controls = true; }
+      else { n = document.createElement("a"); n.href = md.url; n.download = md.name; n.textContent = "File: " + md.name; }
+      b.appendChild(n);
+    } else { const t = document.createElement("div"); t.textContent = m.text + (m.edited ? "  (modificato)" : ""); b.appendChild(t); }
+    const tm = document.createElement("div"); tm.className = "tm"; tm.textContent = hhmm(m.time); b.appendChild(tm);
+    el.appendChild(b);
+  });
+  el.scrollTop = el.scrollHeight;
+}
+$("back").onclick = () => { $("app").classList.remove("showchat"); cur = null; renderList(); renderHead(); renderMsgs(); };
+document.addEventListener("visibilitychange", () => { const c = cur && chats.get(cur); if (c && !document.hidden) { c.unread = 0; sendReceipt(c); renderList(); } });
+
+// =====================================================================
+// CHIAMATE (stesso protocollo del client Java)
+//   K op id video  |  A id base64(PCM 16 kHz 16 bit mono)  |  V id base64(JPEG)
+// =====================================================================
+let call = null;
+function sig(peer, op, id, v) { send(peer, ["K", op, id, v || "0"].join(SEP)); }
+function showOv(state) {
+  const c = call; $("ov").hidden = !c;
+  if (!c) return;
+  $("oname").textContent = c.peer; avatar($("oav"), c.peer);
+  $("vwrap").hidden = !(c.video && c.active); $("oav").hidden = c.video && c.active;
+  $("st").textContent = state || "";
+  const b = $("cbtn"); b.innerHTML = "";
+  const mk = (t, cls, fn) => { const x = document.createElement("button"); x.className = "btn " + cls; x.textContent = t; x.onclick = fn; b.appendChild(x); return x; };
+  if (c.incoming && !c.active) { mk("RISPONDI", "green", acceptCall); mk("RIFIUTA", "red", () => endCall(null, true)); }
+  else {
+    const m = mk(c.muted ? "MUTO: SI" : "MUTO", "grey", () => { c.muted = !c.muted; showOv(c.clockText); });
+    if (c.video) mk(c.camOff ? "CAMERA: OFF" : "CAMERA", "grey", () => { c.camOff = !c.camOff; showOv(c.clockText); });
+    mk("CHIUDI", "red", () => endCall(null, true));
+  }
+}
+function startCall(video) {
+  const u = cur && users.get(cur);
+  if (!u || call) return;
+  call = {id: rid(), peer: u.nick, video, incoming: false, active: false};
+  showOv("Sto chiamando " + u.nick + "...");
+  sig(u.nick, "INV", call.id, video ? "1" : "0");
+  call.to = setTimeout(() => { if (call && !call.active) endCall(u.nick + " non risponde", true); }, 45000);
+}
+$("callBtn").onclick = () => startCall(false);
+$("vidBtn").onclick = () => startCall(true);
+
+function callSignal(sender, p) {
+  const op = p[1], id = p[2];
+  if (op === "INV") {
+    if (call) { sig(sender, "BUSY", id); return; }
+    call = {id, peer: sender, video: p[3] === "1", incoming: true, active: false};
+    sig(sender, "RING", id);
+    showOv((call.video ? "Videochiamata" : "Chiamata") + " in arrivo");
+    if (navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 300]);
+    call.to = setTimeout(() => { if (call && !call.active) endCall("Chiamata persa", true); }, 45000);
+  } else if (call && call.id === id && lc(call.peer) === lc(sender)) {
+    if (op === "ACC" && !call.incoming && !call.active) beginMedia();
+    else if (op === "REJ") endCall("Chiamata rifiutata", false);
+    else if (op === "BUSY") endCall(sender + " e' occupato", false);
+    else if (op === "END") endCall("Chiamata terminata", false);
+  }
+}
+function acceptCall() { if (!call) return; sig(call.peer, "ACC", call.id, call.video ? "1" : "0"); beginMedia(); }
+
+async function beginMedia() {
+  const c = call;
+  try {
+    c.stream = await navigator.mediaDevices.getUserMedia({
+      audio: {echoCancellation: true, noiseSuppression: true},
+      video: c.video ? {width: {ideal: 320}, height: {ideal: 240}, facingMode: "user"} : false});
+  } catch (e) {
+    endCall("Microfono/camera non disponibili" + (location.protocol === "http:" ? " (serve HTTPS)" : "") + " [" + e.name + "]", true);
+    return;
+  }
+  if (call !== c) { c.stream.getTracks().forEach(t => t.stop()); return; }
+  clearTimeout(c.to); c.active = true; c.started = Date.now(); c.next = 0; pauseVoice();
+  const AC = window.AudioContext || window.webkitAudioContext;
+  c.ac = new AC(); if (c.ac.resume) c.ac.resume();
+  const src = c.ac.createMediaStreamSource(c.stream);
+  const proc = c.ac.createScriptProcessor(4096, 1, 1);
+  const quiet = c.ac.createGain(); quiet.gain.value = 0;        // niente eco del microfono
+  src.connect(proc); proc.connect(quiet); quiet.connect(c.ac.destination);
+  c.proc = proc; c.pos = 0; c.last = 0; c.pcm = [];
+  const ratio = c.ac.sampleRate / 16000;
+  proc.onaudioprocess = ev => {
+    if (!c.active) return;
+    const inp = ev.inputBuffer.getChannelData(0), n = inp.length;
+    while (c.pos < n) {
+      const i = Math.floor(c.pos), f = c.pos - i;
+      const a = i >= 0 ? inp[i] : c.last, b = inp[Math.min(i + 1, n - 1)];
+      const s = Math.max(-1, Math.min(1, a + (b - a) * f));
+      c.pcm.push(s < 0 ? s * 32768 : s * 32767);
+      c.pos += ratio;
+    }
+    c.pos -= n; c.last = inp[n - 1];
+    while (c.pcm.length >= 1600) {
+      const chunkS = Int16Array.from(c.pcm.splice(0, 1600));
+      if (!c.muted) send(c.peer, "A" + SEP + c.id + SEP + btoa(String.fromCharCode.apply(null, new Uint8Array(chunkS.buffer))), true);
+    }
+  };
+  if (c.video) {
+    $("lv").srcObject = c.stream;
+    const cv = document.createElement("canvas"), g = cv.getContext("2d");
+    c.vt = setInterval(() => {
+      const v = $("lv"); if (c.camOff || !v.videoWidth) return;
+      cv.width = 320; cv.height = Math.round(320 * v.videoHeight / v.videoWidth);
+      g.drawImage(v, 0, 0, cv.width, cv.height);
+      send(c.peer, "V" + SEP + c.id + SEP + cv.toDataURL("image/jpeg", 0.5).split(",")[1], true);
+    }, 125);
+  }
+  c.clock = setInterval(() => {
+    const s = Math.floor((Date.now() - c.started) / 1000);
+    c.clockText = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+    $("st").textContent = c.clockText;
+  }, 1000);
+  c.clockText = "0:00"; showOv("0:00");
+}
+function callAudio(sender, p) {
+  const c = call;
+  if (!c || !c.active || !c.ac || p[1] !== c.id) return;
+  try {
+    const bin = atob(p[2]), n = bin.length >> 1, f = new Float32Array(n);
+    for (let i = 0; i < n; i++) { let v = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8); if (v >= 32768) v -= 65536; f[i] = v / 32768; }
+    const buf = c.ac.createBuffer(1, n, 16000); buf.copyToChannel(f, 0);
+    const s = c.ac.createBufferSource(); s.buffer = buf; s.connect(c.ac.destination);
+    const now = c.ac.currentTime;
+    if (c.next < now + 0.02 || c.next > now + 0.6) c.next = now + 0.06;
+    s.start(c.next); c.next += buf.duration;
+  } catch (e) { /* pacchetto rovinato */ }
+}
+function callVideo(sender, p) {
+  const c = call;
+  if (c && c.active && c.video && p[1] === c.id) $("rv").src = "data:image/jpeg;base64," + p[2];
+}
+function endCall(reason, notify) {
+  const c = call; if (!c) return;
+  call = null;
+  if (notify) sig(c.peer, c.incoming && !c.active ? "REJ" : "END", c.id);
+  clearTimeout(c.to); clearInterval(c.vt); clearInterval(c.clock);
+  if (c.proc) { c.proc.onaudioprocess = null; try { c.proc.disconnect(); } catch (e) {} }
+  if (c.ac) try { c.ac.close(); } catch (e) {}
+  if (c.stream) c.stream.getTracks().forEach(t => t.stop());
+  $("lv").srcObject = null; $("rv").removeAttribute("src");
+  $("ov").hidden = true; resumeVoice();
+  if (reason) toast(reason);
+}
+
+// =====================================================================
+// ASSISTENTE "NEXUS" (voce del browser: riconoscimento + sintesi)
+// =====================================================================
+const norm = s => lc(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/['\u2019]/g, " ").replace(/\s+/g, " ").trim();
+const JOKES = ["Perche' i programmatori preferiscono il buio? Perche' la luce attira i bug!",
+  "Ci sono 10 tipi di persone: chi capisce il binario e chi no.",
+  "Il mio codice funziona. Non so perche'. Per questo non lo tocco piu'.",
+  "Qual e' il colmo per un server? Non rispondere mai quando lo chiami."];
+function findUser(w) {
+  const n = norm(w), all = [...users.values()];
+  return all.find(u => norm(u.nick) === n) || all.find(u => norm(u.nick).startsWith(n)) || all.find(u => norm(u.nick).includes(n));
+}
+function nexus(raw) {
+  let t = raw.trim().replace(/^(?:ehi|hey|ok|ciao)?\s*nexus[,:!]?\s*/i, "").replace(/[?!.]+$/, "").trim();
+  if (!t) return "Dimmi pure!";
+  const n = norm(t); let m;
+  if ((m = t.match(/^(?:scrivi|manda|invia|spedisci)(?:\s+un\s+messaggio)?\s+a\s+(\S+?)\s*(?::|,|che|dicendo)?\s+(.+)$/i))) {
+    const u = findUser(m[1]); if (!u) return m[1] + " non risulta online.";
+    const mm = {id: rid(), mine: true, text: m[2].trim(), time: Date.now()};
+    conv(u.nick).msgs.push(mm); send(u.nick, ["M", mm.id, mm.time, "", "", "", "0", mm.text].join(SEP)); renderList(); renderMsgs();
+    return "Fatto! Ho scritto a " + u.nick + ": \"" + mm.text + "\"";
+  }
+  let video = false;
+  if ((m = t.match(/^(?:video\s*chiama|fai\s+una\s+video\s*chiamata\s+a)\s+(\S+)/i)) && (video = true) || (m = t.match(/^(?:chiama|telefona\s+a)\s+(\S+)/i))) {
+    const u = findUser(m[1]); if (!u) return m[1] + " non risulta online.";
+    cur = lc(u.nick); renderHead(); startCall(video); return (video ? "Avvio la videochiamata con " : "Chiamo ") + u.nick + "...";
+  }
+  if ((m = t.match(/^(?:apri|mostra|vai)(?:\s+la)?(?:\s+chat)?(?:\s+(?:con|di|da))?\s+(\S+)$/i))) {
+    const u = findUser(m[1]); if (!u) return "Non trovo " + m[1] + "."; openChat(lc(u.nick)); return "Ecco la chat con " + u.nick + ".";
+  }
+  if ((m = t.match(/^(?:calcola|quanto\s+fa|quanto\s+viene)\s+(.+)$/i))) {
+    const e = norm(m[1]).replace(/ per /g, "*").replace(/ x /g, "*").replace(/ diviso /g, "/").replace(/ piu /g, "+").replace(/ meno /g, "-").replace(/,/g, ".");
+    if (!/^[0-9+\-*/().\s]+$/.test(e)) return "Non riesco a fare questo calcolo.";
+    try { const v = Function("return (" + e + ")")(); return isFinite(v) ? "Il risultato e' " + (Math.round(v * 1e4) / 1e4) + "." : "Risultato non valido."; } catch (x) { return "Non riesco a fare questo calcolo."; }
+  }
+  const has = (...k) => k.some(x => n.includes(x));
+  if (has("aiuto", "help", "cosa sai fare", "comandi")) return "Posso: dirti chi e' online, chiamare o videochiamare (\"chiama Marco\"), scrivere (\"scrivi a Anna ciao\"), aprire una chat, calcolare, dirti l'ora, raccontare una barzelletta.";
+  if (has("chi e online", "chi c e", "utenti online", "contatti online")) { const a = [...users.values()].map(u => u.nick); return a.length ? "Online: " + a.join(", ") + "." : "Al momento non c'e' nessuno online."; }
+  if (has("non letti", "nuovi messaggi")) { const a = [...chats.values()].filter(c => c.unread).map(c => c.nick + " (" + c.unread + ")"); return a.length ? "Non letti da: " + a.join(", ") + "." : "Non hai messaggi da leggere."; }
+  if (has("che ore", "che ora", "orario")) return "Sono le " + hhmm(Date.now()) + ".";
+  if (has("che giorno", "che data", "data di oggi")) return "Oggi e' " + new Date().toLocaleDateString("it-IT", {weekday: "long", day: "numeric", month: "long", year: "numeric"}) + ".";
+  if (has("barzelletta", "battuta", "fammi ridere")) return JOKES[Math.floor(Math.random() * JOKES.length)];
+  if (has("dado")) return "Ho tirato il dado: " + (1 + Math.floor(Math.random() * 6)) + "!";
+  if (has("testa o croce")) return Math.random() < .5 ? "E' uscita testa." : "E' uscita croce.";
+  if (has("chi sei")) return "Sono Nexus, l'assistente di NEXUS CHAT.";
+  if (has("grazie")) return "Di niente!";
+  if (n === "ciao" || has("buongiorno", "buonasera")) return "Ciao " + me + "! Come posso aiutarti?";
+  return "Non ho capito. Prova con \"aiuto\".";
+}
+function alog(who, text) { const p = document.createElement("p"); if (who !== "Nexus") p.className = "u"; p.textContent = who + ": " + text; $("alog").appendChild(p); $("alog").scrollTop = 1e9; }
+function say(text) {
+  alog("Nexus", text);
+  if ("speechSynthesis" in window) {
+    mutedUntil = Date.now() + 1800 + text.length * 75;      // non ascoltare la propria voce
+    speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = "it-IT"; speechSynthesis.speak(u);
+  }
+}
+function ask(text) { alog("Tu", text); const a = nexus(text); setTimeout(() => say(a), 350); }
+function openAsst() { $("as").hidden = false; if (!$("alog").children.length) alog("Nexus", "Ciao, sono Nexus! Di' \"Hey Nexus\" e un comando, oppure scrivi. Chiedimi \"aiuto\"."); }
+
+// --- ascolto continuo "Hey Nexus" (riconoscimento vocale del browser: Chrome/Edge/Safari) ---
+const SRC = window.SpeechRecognition || window.webkitSpeechRecognition;
+const WAKE = /^\s*(?:(?:hey|hei|ehi|ei|ok|okay|ehy|ciao)[\s,]+)?(?:nexus|nexo|nexos|nessus|nex|ne\s?x\s?us|next\s?us)\b[\s,.!?:;-]*([\s\S]*)$/i;
+let rec = null, wantListen = false, armedUntil = 0, mutedUntil = 0, resumeAfterCall = false;
+function micBtn() { $("amic").textContent = wantListen ? "Ascolto: ON" : "Ascolto: OFF"; $("amic").className = "btn sm " + (wantListen ? "green" : "mag"); }
+function onHeard(t) {
+  const now = Date.now();
+  if (now < mutedUntil || call) return;
+  const m = t.match(WAKE);
+  if (m) {
+    openAsst(); armedUntil = now + 8000; alog("Sentito", t);
+    if (!m[1].trim()) say("Dimmi!"); else ask(m[1].trim());
+  } else if (now < armedUntil) { armedUntil = now + 8000; alog("Sentito", t); ask(t); }
+}
+function ensureRec() {
+  if (rec || !wantListen) return;
+  rec = new SRC(); rec.lang = "it-IT"; rec.continuous = true; rec.interimResults = false;
+  rec.onresult = e => { for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) { const t = e.results[i][0].transcript.trim(); if (t) onHeard(t); } };
+  rec.onerror = e => {
+    if (e.error === "no-speech" || e.error === "aborted") return;
+    openAsst();
+    alog("Nexus", "Problema col microfono: " + e.error + (e.error === "not-allowed" || e.error === "service-not-allowed" ? " (consenti il microfono per questo sito)" : e.error === "network" ? " (il riconoscimento vocale richiede internet)" : ""));
+    if (e.error === "not-allowed" || e.error === "service-not-allowed") { wantListen = false; micBtn(); }
+  };
+  rec.onend = () => { rec = null; if (wantListen) setTimeout(ensureRec, 300); };
+  try { rec.start(); } catch (x) { rec = null; }
+}
+function startListening() {
+  if (!SRC) { openAsst(); alog("Nexus", "Questo browser non supporta il riconoscimento vocale (usa Chrome o Edge). Scrivi i comandi."); return; }
+  wantListen = true; micBtn(); ensureRec();
+}
+function stopListening() { wantListen = false; if (rec) { try { rec.stop(); } catch (e) {} } micBtn(); }
+function pauseVoice() { resumeAfterCall = wantListen; if (wantListen) stopListening(); }
+function resumeVoice() { if (resumeAfterCall) { resumeAfterCall = false; startListening(); } }
+
+$("nexusBtn").onclick = () => { openAsst(); if (!wantListen && !$("as").dataset.started) { $("as").dataset.started = "1"; startListening(); } $("ain").focus(); };
+$("aclose").onclick = () => { $("as").hidden = true; };
+$("ain").onkeydown = e => { if (e.key === "Enter" && $("ain").value.trim()) { ask($("ain").value); $("ain").value = ""; } };
+$("amic").onclick = () => { if (wantListen) stopListening(); else { armedUntil = Date.now() + 10000; startListening(); } };
+micBtn();
+
+renderMsgs();
+</script>
+</body>
+</html>
